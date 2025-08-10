@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>minhducreallife x kayriulai</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Arial', sans-serif;
+      background: black;
+      color: red;
+      overflow: hidden;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: -1;
+    }
+
+    #keyForm, #menu {
+      background-color: #1a1a1add;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 30px #00ff00;
+      text-align: center;
+      width: 350px;
+      margin: 80px auto;
+      transition: transform 0.3s;
+    }
+
+    #menu:hover {
+      transform: scale(1.05);
+    }
+
+    h2 {
+      font-size: 26px;
+      margin-bottom: 30px;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      width: 90%;
+      border-radius: 6px;
+      border: none;
+      margin-top: 10px;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background-color: white;
+      color: black;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s, transform 0.2s;
+    }
+
+    button:hover {
+      background-color: #00ff00;
+      transform: scale(1.1);
+    }
+
+    .toggle {
+      display: flex;
+      justify-content: space-between;
+      margin: 10px 0;
+      padding: 5px;
+      border-radius: 5px;
+      transition: background-color 0.3s;
+    }
+
+    .toggle input:checked + span {
+      color: #00ff00;
+    }
+
+    .toggle:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    #dpiSlider {
+      width: 100%;
+      accent-color: #00ff00;
+    }
+
+    #dpiValue {
+      margin-top: 5px;
+    }
+
+    #container {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #00ff00;
+    }
+
+    @media (max-width: 600px) {
+      #container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div id="keyForm">
+  <h2>Menu MinhDucRealLife x KayRiuLai</h2>
+  <input type="text" id="keyInput" placeholder="MINHDUCREALLIFExKAYRIULAI">
+  <br>
+  <button onclick="checkKey()">Xác nhận</button>
+</div>
+
+<div id="container" style="display:none;">
+  <div id="menu">
+    <h2>🎮 BYPASS MENU</h2>
+    <div class="toggle"><span>Fix FPS</span><input type="checkbox" id="fixFps" onchange="toggleFeature('fixFps')"></div>
+    <div class="toggle"><span>Fix Lag</span><input type="checkbox" id="fixLag" onchange="toggleFeature('fixLag')"></div>
+    <div class="toggle"><span>Nhạy màn</span><input type="checkbox" id="smoothScreen" onchange="toggleFeature('smoothScreen')"></div>
+    <div class="toggle"><span>Fix Drop Ping</span><input type="checkbox" id="fixPing" onchange="toggleFeature('fixPing')"></div>
+    <div class="toggle"><span>BUFFDEVICE</span><input type="checkbox" id="buffDevice" onchange="toggleFeature('buffDevice')"></div>
+    <p>DPI</p>
+    <input type="range" id="dpiSlider" min="64" max="1444" value="64" oninput="updateDPI(this.value)">
+    <p id="dpiValue">64</p>
+    <div id="status">Trạng thái: Chưa kích hoạt</div>
+  </div>
+</div>
+
+<audio id="toggleSound" src="https://www.soundjay.com/buttons/beep-01a.mp3"></audio>
+
+<script>
+  
+  let systemStatus = {
+    fps: 30,
+    ping: 100,
+    cpu: 50,
+    sensitivity: 1,
+    performance: 1
+  };
+
+  
+  function checkKey() {
+    const key = document.getElementById('keyInput').value;
+    if (key === 'MINHDUCREALLIFExKAYRIULAI') {
+      document.getElementById('keyForm').style.display = 'none';
+      document.getElementById('container').style.display = 'flex';
+      loadSettings();
+      updateStatus();
+    } else {
+      alert('Sai key rồi nha!');
+    }
+  }
+
+  
+  function updateDPI(val) {
+    document.getElementById('dpiValue').innerText = val;
+    localStorage.setItem('dpiValue', val);
+    systemStatus.sensitivity = val / 1444; 
+    updateStatus();
+    playSound();
+  }
+
+  
+  function toggleFeature(feature) {
+    const checkbox = document.getElementById(feature);
+    const isChecked = checkbox.checked;
+    localStorage.setItem(feature, isChecked);
+    playSound();
+
+    
+    switch (feature) {
+      case 'fixFps':
+        systemStatus.fps = isChecked ? 60 : 30;
+        updateCanvasEffect(isChecked ? 50 : 100); 
+        break;
+      case 'fixLag':
+        systemStatus.cpu = isChecked ? 30 : 50;
+        break;
+      case 'smoothScreen':
+        systemStatus.sensitivity = isChecked ? 1.5 : 1;
+        break;
+      case 'fixPing':
+        systemStatus.ping = isChecked ? 20 : 100;
+        break;
+      case 'buffDevice':
+        systemStatus.performance = isChecked ? 1.2 : 1;
+        break;
+    }
+    updateStatus();
+  }
+
+  
+  function updateStatus() {
+    const statusDiv = document.getElementById('status');
+    statusDiv.innerHTML = `
+      Trạng thái:<br>
+      FPS: ${systemStatus.fps}<br>
+      Ping: ${systemStatus.ping}ms<br>
+      CPU: ${systemStatus.cpu}%<br>
+      Độ nhạy: ${(systemStatus.sensitivity * 100).toFixed(0)}%<br>
+      Hiệu suất: ${(systemStatus.performance * 100).toFixed(0)}%
+    `;
+  }
+
+  
+  function loadSettings() {
+    const features = ['fixFps', 'fixLag', 'smoothScreen', 'fixPing', 'buffDevice'];
+    features.forEach(feature => {
+      const isChecked = localStorage.getItem(feature) === 'true';
+      document.getElementById(feature).checked = isChecked;
+      toggleFeature(feature); 
+    });
+    const savedDPI = localStorage.getItem('dpiValue') || '64';
+    document.getElementById('dpiSlider').value = savedDPI;
+    document.getElementById('dpiValue').innerText = savedDPI;
+    systemStatus.sensitivity = savedDPI / 1444;
+  }
+
+  
+  function playSound() {
+    const sound = document.getElementById('toggleSound');
+    sound.play().catch(() => console.log('Âm thanh bị chặn'));
+  }
+
+  
+  const canvas = document.getElementById("bgCanvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let particles = [];
+  let particleCount = 100;
+
+  function updateCanvasEffect(count) {
+    particleCount = count;
+    particles = [];
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: Math.random() * 1 - 0.5,
+        vy: Math.random() * 1 - 0.5
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < particles.length; i++) {
+      let p = particles[i];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = `hsl(${Math.random() * 360}, 100%, 50%)`; 
+      ctx.fill();
+
+      
+      for (let j = i + 1; j < Math.min(i + 5, particles.length); j++) {
+        let p2 = particles[j];
+        let dx = p.x - p2.x;
+        let dy = p.y - p2.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 100) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+          ctx.stroke();
+        }
+      }
+
+      p.x += p.vx * systemStatus.performance;
+      p.y += p.vy * systemStatus.performance;
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    updateCanvasEffect(particleCount);
+  });
+
+  draw();
+</script>
+</body>
+</html>
